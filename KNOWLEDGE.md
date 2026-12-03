@@ -1,27 +1,66 @@
-# 🧠 Mühendislik Hafızası & Kararlar (KNOWLEDGE.md)
+# KNOWLEDGE.md — ChronoPower
 
-Bu dosya, ChronoPower projesine dair oturumlar arası kalıcı kararları (ADR) ve karşılaşılan kritik teknik tuzakları (Gotchas) içerir.
+Engineering memory: decisions, gotchas and facts that are expensive to rediscover.
 
----
+## Architecture Decisions
 
-## 🏛️ Mimari Karar Kayıtları (ADR)
+### ADR-001 — WPF + strict MVVM, no UI framework
+Chosen to keep the binary small and startup instant. All styling is hand-authored
+in `App.xaml`; third-party UI libraries are rejected to avoid theme drift and
+version coupling. Cost: every control style is ours to maintain.
 
-### [ADR-01] Doğrudan Win32 P/Invoke Entegrasyonu
-- **Karar:** Güç eylemleri için harici `shutdown.exe` veya PowerShell süreçleri çalıştırmak yerine doğrudan `powrprof.dll`, `user32.dll` ve `kernel32.dll` P/Invoke çağrıları kullanıldı.
-- **Gerekçe:** Siyah konsol pencerelerinin açılmasını önlemek, milisaniye hassasiyetinde zamanlama yapmak ve işlem durumunu doğrudan dönüş kodlarıyla denetlemek.
+### ADR-002 — Win32 interop confined to `Services/`
+Power calls (`ExitWindowsEx`, `SetSuspendState`, `LockWorkStation`) and the
+waitable timer are isolated behind `IPowerService`. This keeps the ViewModel
+testable and makes the privileged surface auditable in one folder.
 
-### [ADR-02] Waitable Timer ile Otomatik Uyandırma
-- **Karar:** Uyku sonrası sistemin uyanması için Windows `CreateWaitableTimerExW` ve `SetWaitableTimer` çekirdek API'leri kullanıldı.
-- **Gerekçe:** Standart uygulama zamanlayıcıları sistem uyku moduna girdiğinde durur; kernel düzeyinde timer ise anakart RTC'sini tetikleyebilir.
+### ADR-003 — Cancellable grace period before every destructive action
+A fixed final warning window (visual + optional sound) precedes shutdown,
+restart, sleep, hibernate and lock. Safety outranks speed; the user must always
+have a last exit. Never bypass it with `EWX_FORCE`.
 
----
+### ADR-004 — Hardware wake via waitable timer
+Wake-from-sleep uses a Windows waitable timer with `CreateWaitableTimer` and
+`SetWaitableTimer`, not `Task Scheduler`. It is lighter and does not create
+scheduled-task residue. Support is probed and surfaced as `SupportsWakeTimer`.
 
-## ⚠️ Kritik Teknik Tuzaklar (Gotchas)
+### ADR-005 — Single instance with activation
+A named mutex guards startup. A second launch signals the existing process and
+brings its window forward; duplicate timers would otherwise race.
 
-### [GOTCHA-01] Tepside Küçülmüş Pencereyi Öne Getirme
-- **Tuzak:** `App.xaml.cs` tekil örnek çalışırken, arka plandaki pencereyi sadece `Activate()` ile öne getirmek tepside küçülmüş pencerelerde başarısız oluyordu.
-- **Çözüm:** Önce `ShowWindow(handle, SW_RESTORE)` ile durum normale döndürülmeli, ardından `SetForegroundWindow(handle)` çağrılmalıdır.
+### ADR-006 — Three scheduling modes, one state machine
+Countdown, at-time and idle all resolve to a single `TargetDateTime` plus a
+1-second `DispatcherTimer` tick. Mode differences live in input parsing, not in
+separate timer loops. This avoids drift between modes.
 
-### [GOTCHA-02] Boşta Kalma Süresi (GetLastInputInfo) Taşması
-- **Tuzak:** `GetLastInputInfo` `cbSize` değeri doğru verilmezse çağrı başarısız olur; ayrıca sistem 49.7 günden fazla açık kaldığında `TickCount` 32-bit tamsayı taşmasına uğrayabilir.
-- **Çözüm:** `cbSize` struct başlatılırken `Marshal.SizeOf` ile set edilir ve işaretli çıkarma işlemiyle fark hesaplanır.
+## Gotchas
+
+- **Idle mode resets on any input.** `GetLastInputInfo` returns tick counts that
+  wrap after ~49.7 days; always compute deltas with unsigned arithmetic.
+- **System sleep does not fire UI timers.** After resume, recompute remaining
+  time from wall-clock `TargetDateTime`; do not trust tick accumulation.
+- **`SetSuspendState` needs the right privilege.** Hibernate silently degrades
+  to sleep when hibernation is disabled in Windows power settings.
+- **Tray icons must be disposed.** Recreating `NotifyIcon`-style handles without
+  disposing leaks GDI objects; `AppIconGenerator` owns their lifetime.
+- **Wake timers are hardware/firmware dependent.** Some laptops ignore RTC wake
+  in battery mode; the UI must state this rather than promise success.
+- **WPF `CornerRadius` does not clip children.** Add `ClipToBounds` or wrap
+  content when a child could paint outside a rounded border.
+- **Tabular digits matter.** The 50px countdown must keep a fixed digit width or
+  the layout visibly jitters each second.
+
+## Build & Environment
+
+- Requires Windows 10/11 x64 and the .NET 9 SDK.
+- `dotnet build -c Release` is the canonical check; `dotnet run` for manual QA.
+- Publish output is produced under `publish/`; do not commit binaries.
+- The design tokens live in `DESIGN.md`; the implemented values live in
+  `App.xaml`. When they disagree, `App.xaml` is the truth and the doc is updated.
+
+## Known Limitations
+
+- UI strings are Turkish-only today; localization is on the roadmap.
+- No elevation prompt: actions that need admin rights may fail silently at the OS
+  layer, so failures must be reported through `StatusMessage`.
+- No unit-test project yet; verification is build + manual scenario checks.
