@@ -1,69 +1,86 @@
 # ⚡ ChronoPower
 
-> **Modern, Planlı Bilgisayar Kapatma, Uyku ve Güç Yönetimi Asistanı**  
-> *Modern & Intelligent Power Scheduler for Windows (.NET 9 WPF)*
+> **Modern, intelligent power scheduler for Windows — countdowns, scheduled times, idle detection, wake timers, and system tray control.**
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
+[![.NET 9](https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet)](ChronoPower.csproj)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square&logo=windows)](ChronoPower.csproj)
 
 ---
 
-## 🌟 Özellikler (Features)
+## Screenshot
 
-- ⏱️ **Esnek Zamanlama Modları:**
-  - **Geri Sayım:** Belirlediğiniz süre (saat / dakika) sonunda otomatik işlem.
-  - **Belirli Saat:** Günün belirli bir saatinde (HH:mm) tetiklenme.
-  - **Boşta Kalma (Idle Detection):** Kullanıcı bilgisayar başında olmadığında otomatik devreye girme.
-- ⚡ **Güç Eylemleri:**
-  - Bilgisayarı Kapat (Shutdown)
-  - Uyku Modu (Sleep)
-  - Yeniden Başlat (Restart)
-  - Hazırda Beklet (Hibernate)
-  - Kilitle (Lock Screen)
-- 🔔 **Akıllı Uyarı Sistemi:**
-  - Son saniyelerde sesli ve görsel bildirim (Grace period).
-  - Kullanıcıya işlemi iptal etme veya erteleme fırsatı.
-- ⏰ **Otomatik Uyandırma (Wake Timers):**
-  - Uyku modundan belirlenen süre sonra otomatik uyanma desteği.
-- 🗔 **Modern Arayüz & Sistem Tepsisi (Tray):**
-  - Fluent/modern koyu tema tasarımı.
-  - Arka planda sessiz çalışma, sistem tepsisine küçülme ve tek tıkla geri yükleme.
+![ChronoPower Main Window](screenshots/main.png)
 
----
+## Features
 
-## 🛠️ Teknolojiler & Gereksinimler
+- **Flexible Scheduling Modes (`Models/ScheduleMode.cs`):**
+  - **Countdown:** Trigger a power action after a specified duration (hours / minutes).
+  - **Specific Time:** Trigger at a chosen wall-clock time (`HH:mm`).
+  - **Idle Detection (`Services/IdleDetector.cs`):** Automatically act when the user is away from the keyboard/mouse.
+- **Supported Power Actions (`Models/PowerAction.cs`, `Services/PowerService.cs`):**
+  - Shutdown, Sleep, Restart, Hibernate, and Lock Screen.
+- **Grace-Period Warning System:**
+  - Visual and audio warning before execution with options to cancel or postpone.
+- **Automatic Wake Timers:**
+  - Schedule Windows wake timers to resume from sleep after a set duration.
+- **Modern Dark UI & System Tray:**
+  - Clean WPF dark interface (`MainWindow.xaml`) with minimize-to-tray background operation and one-click restore.
 
-- **Platform:** Windows 10 / 11
+## Tech Stack
+
 - **Framework:** .NET 9.0 (`net9.0-windows`)
-- **Mimari:** WPF (Windows Presentation Foundation) & MVVM
+- **UI:** WPF (Windows Presentation Foundation) + Windows Forms (system tray integration)
+- **Architecture:** MVVM (`ViewModels/`, `Models/`, `Services/`, `Converters/`)
+- **System APIs:** Win32 P/Invoke for power management, idle detection, and wake timers
 
----
+## Installation & Quick Start
 
-## 🚀 Derleme ve Çalıştırma
+### Prerequisites
 
-```bash
-# Projeyi derleyin
+- Windows 10 or Windows 11
+- [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+
+### Build & Run
+
+```powershell
+git clone https://github.com/halilogia/ChronoPower.git
+cd ChronoPower
+
+# Build in Release mode
 dotnet build -c Release
 
-# Çalıştırın
+# Run the application
 dotnet run
 ```
 
----
+## Project Structure
 
-## 📚 Dokümantasyon (Core Docs)
+```text
+.
+├── ChronoPower.csproj      # .NET 9 WPF project file
+├── App.xaml / App.xaml.cs  # Application entrypoint
+├── MainWindow.xaml(.cs)    # Main UI window
+├── Models/                 # PowerAction, ScheduleMode
+├── Services/               # IPowerService, PowerService, IdleDetector, AppIconGenerator
+├── ViewModels/             # MainViewModel, RelayCommand, ViewModelBase
+├── Converters/             # BoolToVisibilityConverter
+├── screenshots/            # Application screenshots
+└── LICENSE                 # GNU General Public License v3.0
+```
 
-| Doküman | Açıklama |
+## Documentation
+
+| Document | Description |
 | :--- | :--- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Katmanlar, Win32 P/Invoke API'leri ve MVVM mimari tasarımı |
-| [ROADMAP.md](ROADMAP.md) | Gelecek sürümler, özellik hedefleri ve kilometre taşları |
-| [CHANGELOG.md](CHANGELOG.md) | Sürüm geçmişi ve değişiklik dökümü (SemVer) |
-| [](brain/knowledge.md) | Mühendislik hafızası, kritik mimari kararlar (ADR) ve Gotchas |
-| [](brain/tasks.md) | Aktif sprint görevleri ve tamamlanma durumu |
-| [SKILLS.md](SKILLS.md) | Ajan anayasası, Definition of Done ve geliştirici kuralları |
-| [LICENSE](LICENSE) | GNU General Public License v3.0 (GPL-3.0) tam metni |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Win32 P/Invoke APIs, and MVVM architecture |
+| [DESIGN.md](DESIGN.md) | Visual design system and component specifications |
+| [ROADMAP.md](ROADMAP.md) | Planned versions, feature goals, and milestones |
+| [CHANGELOG.md](CHANGELOG.md) | Release history (SemVer) |
+| [KNOWLEDGE.md](KNOWLEDGE.md) | Engineering memory, ADRs, and gotchas |
+| [TASKS.md](TASKS.md) | Active sprint tasks and backlog |
+| [SKILLS.md](SKILLS.md) | Agent guidelines and Definition of Done |
 
----
+## License
 
-## 📄 Lisans
-
-Bu proje **GNU General Public License v3.0 (GPL-3.0)** ile lisanslanmıştır. Detaylar için [LICENSE](LICENSE) dosyasına bakabilirsiniz.
-
-- [DESIGN.md](DESIGN.md) — Görsel tasarım sistemi ve bileşen spesifikasyonu
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) for details.
