@@ -2,6 +2,7 @@
 
 > **Modern, intelligent power scheduler for Windows — countdowns, scheduled times, idle detection, wake timers, and system tray control.**
 
+[![Release](https://img.shields.io/badge/Release-v1.0.0-success.svg?style=flat-square&logo=github)](https://github.com/halilogia/ChronoPower/releases/tag/v1.0.0)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 [![.NET 9](https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet)](ChronoPower.csproj)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square&logo=windows)](ChronoPower.csproj)
